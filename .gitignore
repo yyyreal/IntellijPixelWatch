@@ -1,0 +1,20 @@
+# Gradle
+.gradle/
+build/
+out/
+
+# IntelliJ / IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.intellijPlatform/
+
+# OS & Temp
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+
+# Release artifacts (keep dist/ ignored unless explicitly tracked)
+dist/

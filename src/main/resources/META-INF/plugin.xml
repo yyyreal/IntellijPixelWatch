@@ -1,0 +1,62 @@
+<idea-plugin>
+    <id>com.yyyreal.vision-debug</id>
+    <name>Vision Debug</name>
+    <vendor email="c070533@gmail.com" url="https://github.com/yyyreal">Yangyang Real</vendor>
+
+    <!-- Core platform & XDebugger: works across PyCharm, CLion, and IntelliJ IDEA -->
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.xdebugger</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="Vision Debug"
+                    anchor="right"
+                    icon="/icons/visionDebug.svg"
+                    factoryClass="com.yyyreal.visiondebug.ui.VisionDebugToolWindowFactory"
+                    canCloseContents="true"/>
+
+        <applicationService
+                serviceImplementation="com.yyyreal.visiondebug.settings.VisionDebugSettings"/>
+
+        <applicationConfigurable
+                parentId="tools"
+                instance="com.yyyreal.visiondebug.settings.VisionDebugConfigurable"
+                id="com.yyyreal.visiondebug.settings.VisionDebugConfigurable"
+                displayName="Vision Debug"/>
+
+        <projectService
+                serviceImplementation="com.yyyreal.visiondebug.ui.VisionDebugService"/>
+
+        <notificationGroup id="Vision Debug"
+                           displayType="BALLOON"/>
+    </extensions>
+
+    <actions>
+        <action id="com.yyyreal.visiondebug.ViewAsImageAction"
+                class="com.yyyreal.visiondebug.actions.ViewAsImageAction"
+                text="View in Vision Debug"
+                description="Visualize selected NumPy array, PyTorch Tensor, or OpenCV cv::Mat in Vision Debug"
+                icon="/icons/visionDebug.svg">
+            <add-to-group group-id="XDebugger.Variables.Tree.Popup" anchor="first"/>
+            <add-to-group group-id="XDebugger.ValueGroup" anchor="first"/>
+            <keyboard-shortcut keymap="$default" first-keystroke="alt I"/>
+        </action>
+
+        <action id="com.yyyreal.visiondebug.ViewEditorExpressionAction"
+                class="com.yyyreal.visiondebug.actions.ViewEditorExpressionAction"
+                text="View in Vision Debug"
+                description="Visualize expression at caret or selection in Vision Debug during debugging"
+                icon="/icons/visionDebug.svg">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+        </action>
+
+        <action id="com.yyyreal.visiondebug.OpenExpressionDialogAction"
+                class="com.yyyreal.visiondebug.actions.OpenExpressionDialogAction"
+                text="Inspect Expression in Vision Debug..."
+                description="Evaluate a custom Python or C++ expression and visualize it in Vision Debug"
+                icon="/icons/visionDebug.svg">
+            <add-to-group group-id="XDebugger.ToolWindow.TopToolbar3.Extra" anchor="last"/>
+            <add-to-group group-id="DebugMainMenu" anchor="last"/>
+            <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift I"/>
+        </action>
+    </actions>
+</idea-plugin>
