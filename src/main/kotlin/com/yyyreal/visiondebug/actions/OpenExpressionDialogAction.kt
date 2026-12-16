@@ -5,6 +5,7 @@ import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.ui.Messages
 import com.intellij.xdebugger.XDebuggerManager
+import com.yyyreal.visiondebug.i18n.VisionDebugBundle
 import com.yyyreal.visiondebug.ui.VisionDebugService
 
 /**
@@ -27,8 +28,8 @@ class OpenExpressionDialogAction : AnAction() {
 
         val expr = Messages.showInputDialog(
             project,
-            "Enter a Python (NumPy/PyTorch) or C++ (cv::Mat) expression to visualize:",
-            "Vision Debug — Inspect Expression",
+            VisionDebugBundle.ideMessage("dialog.inspect.prompt"),
+            VisionDebugBundle.message("dialog.inspect.title"),
             Messages.getQuestionIcon()
         )?.trim()
 

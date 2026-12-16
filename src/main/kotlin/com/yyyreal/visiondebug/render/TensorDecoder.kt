@@ -21,7 +21,8 @@ data class OpenCvMatHeader(
         } else {
             rowPayloadBytes
         }
-    val totalReadBytes: Long get() = rows.toLong() * effectiveStepBytes.toLong()
+    val totalReadBytes: Long
+        get() = if (rows <= 0) 0L else (rows - 1).toLong() * effectiveStepBytes.toLong() + rowPayloadBytes.toLong()
 }
 
 /**

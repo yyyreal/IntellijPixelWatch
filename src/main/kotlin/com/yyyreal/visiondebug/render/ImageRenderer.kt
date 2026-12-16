@@ -150,13 +150,32 @@ object ImageRenderer {
         val cCount = geom.channels
         val pixelCount = geom.width * geom.height
         val baseByte = batch * pixelCount * cCount
+        if (baseByte >= bytes.size) return
+        val safePixels = minOf(pixelCount, (bytes.size - baseByte) / cCount)
         val (cR, cG, cB, cA) = resolveChannelIndices(cCount, options.channelOrder)
         val useAlpha = cCount >= 4 && options.applyAlpha && cA >= 0
 
         var src = baseByte
-        if (!useAlpha) {
-            for (i in 0 until pixelCount) {
-                if (src + cCount > bytes.size) break
+        if (!useAlpha && cCount == 3 && cR == 2 && cG == 1 && cB == 0) {
+            // Specialized tight BGR24 -> ARGB32 loop (OpenCV default)
+            for (i in 0 until safePixels) {
+                val b = bytes[src].toInt() and 0xFF
+                val g = bytes[src + 1].toInt() and 0xFF
+                val r = bytes[src + 2].toInt() and 0xFF
+                pixels[i] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+                src += 3
+            }
+        } else if (!useAlpha && cCount == 3 && cR == 0 && cG == 1 && cB == 2) {
+            // Specialized tight RGB24 -> ARGB32 loop
+            for (i in 0 until safePixels) {
+                val r = bytes[src].toInt() and 0xFF
+                val g = bytes[src + 1].toInt() and 0xFF
+                val b = bytes[src + 2].toInt() and 0xFF
+                pixels[i] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+                src += 3
+            }
+        } else if (!useAlpha) {
+            for (i in 0 until safePixels) {
                 val r = bytes[src + cR].toInt() and 0xFF
                 val g = bytes[src + cG].toInt() and 0xFF
                 val b = bytes[src + cB].toInt() and 0xFF
@@ -164,8 +183,7 @@ object ImageRenderer {
                 src += cCount
             }
         } else {
-            for (i in 0 until pixelCount) {
-                if (src + cCount > bytes.size) break
+            for (i in 0 until safePixels) {
                 val r = bytes[src + cR].toInt() and 0xFF
                 val g = bytes[src + cG].toInt() and 0xFF
                 val b = bytes[src + cB].toInt() and 0xFF

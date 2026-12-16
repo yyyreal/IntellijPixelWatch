@@ -1,10 +1,15 @@
 package com.yyyreal.visiondebug.ui
 
+import com.intellij.ide.ui.UISettings
 import com.intellij.ui.JBColor
+import com.intellij.util.ui.JBUI
+import com.yyyreal.visiondebug.i18n.VisionDebugBundle
 import com.yyyreal.visiondebug.model.RenderOptions
 import com.yyyreal.visiondebug.model.ResolvedGeometry
 import com.yyyreal.visiondebug.model.TensorData
 import java.awt.*
+import java.awt.event.ComponentAdapter
+import java.awt.event.ComponentEvent
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
@@ -35,12 +40,17 @@ class ImageCanvas : JPanel() {
         private set
 
     private var hasFittedOnce = false
+    private var lastFitWidth = -1
+    private var lastFitHeight = -1
+    var autoFitEnabled: Boolean = true
+        private set
     private var lastDragPoint: Point? = null
     private var hoveredPixel: Point? = null
 
     var onPixelHovered: ((x: Int, y: Int) -> Unit)? = null
     var onPixelExited: (() -> Unit)? = null
     var onViewChanged: ((zoom: Double, offsetX: Double, offsetY: Double) -> Unit)? = null
+    var onAutoFitChanged: ((enabled: Boolean) -> Unit)? = null
 
     private var suppressSyncNotification = false
 
@@ -64,12 +74,15 @@ class ImageCanvas : JPanel() {
 
             override fun mouseClicked(e: MouseEvent) {
                 if (e.clickCount == 2 && e.button == MouseEvent.BUTTON1) {
-                    fitToView()
+                    setAutoFit(true)
                 }
             }
 
             override fun mouseDragged(e: MouseEvent) {
                 val prev = lastDragPoint ?: return
+                if (autoFitEnabled && (e.x != prev.x || e.y != prev.y)) {
+                    setAutoFitInternal(false)
+                }
                 offsetX += (e.x - prev.x)
                 offsetY += (e.y - prev.y)
                 lastDragPoint = e.point
@@ -88,6 +101,9 @@ class ImageCanvas : JPanel() {
             }
 
             override fun mouseWheelMoved(e: MouseWheelEvent) {
+                if (autoFitEnabled) {
+                    setAutoFitInternal(false)
+                }
                 val factor = if (e.preciseWheelRotation < 0) 1.25 else 1.0 / 1.25
                 zoomAt(e.x.toDouble(), e.y.toDouble(), factor)
             }
@@ -95,6 +111,16 @@ class ImageCanvas : JPanel() {
         addMouseListener(mouseHandler)
         addMouseMotionListener(mouseHandler)
         addMouseWheelListener(mouseHandler)
+
+        // Continuously re-fit image in real time whenever the canvas resizes while auto-fit is enabled
+        addComponentListener(object : ComponentAdapter() {
+            override fun componentResized(e: ComponentEvent) {
+                if (autoFitEnabled && image != null && width > 10 && height > 10) {
+                    applyFitGeometry()
+                    repaint()
+                }
+            }
+        })
     }
 
     fun setContent(
@@ -111,11 +137,25 @@ class ImageCanvas : JPanel() {
         this.geometry = geometry
         this.renderOptions = options
 
-        if (!hasFittedOnce || (resetViewIfNewSize && (prevW != image.width || prevH != image.height))) {
+        if (autoFitEnabled || !hasFittedOnce || (resetViewIfNewSize && (prevW != image.width || prevH != image.height))) {
             hasFittedOnce = true
             fitToView()
         } else {
             repaint()
+        }
+    }
+
+    fun setAutoFit(enabled: Boolean) {
+        setAutoFitInternal(enabled)
+        if (enabled) {
+            fitToView()
+        }
+    }
+
+    private fun setAutoFitInternal(enabled: Boolean) {
+        if (autoFitEnabled != enabled) {
+            autoFitEnabled = enabled
+            onAutoFitChanged?.invoke(enabled)
         }
     }
 
@@ -129,17 +169,28 @@ class ImageCanvas : JPanel() {
             repaint()
             return
         }
+        applyFitGeometry()
+        notifyViewChanged()
+        repaint()
+    }
+
+    private fun applyFitGeometry() {
+        val img = image ?: return
+        val cw = max(width, 1)
+        val ch = max(height, 1)
         val margin = 16.0
         val zx = (cw - margin) / img.width.toDouble()
         val zy = (ch - margin) / img.height.toDouble()
         zoom = min(zx, zy).coerceIn(0.05, 80.0)
         offsetX = (cw - img.width * zoom) / 2.0
         offsetY = (ch - img.height * zoom) / 2.0
-        notifyViewChanged()
-        repaint()
+        lastFitWidth = cw
+        lastFitHeight = ch
+        hasFittedOnce = true
     }
 
     fun resetToActualSize() {
+        setAutoFitInternal(false)
         val img = image ?: return
         val cw = max(width, 1)
         val ch = max(height, 1)
@@ -151,11 +202,13 @@ class ImageCanvas : JPanel() {
     }
 
     fun zoomBy(factor: Double) {
+        if (autoFitEnabled) setAutoFitInternal(false)
         zoomAt(width / 2.0, height / 2.0, factor)
     }
 
     fun syncViewFrom(newZoom: Double, newOffsetX: Double, newOffsetY: Double) {
         suppressSyncNotification = true
+        autoFitEnabled = false
         zoom = newZoom.coerceIn(0.05, 80.0)
         offsetX = newOffsetX
         offsetY = newOffsetY
@@ -207,18 +260,14 @@ class ImageCanvas : JPanel() {
             val img = image
             if (img == null) {
                 g2.color = JBColor.GRAY
-                val msg = "No image loaded. Right-click a NumPy, PyTorch, or cv::Mat variable in Debugger (Alt+I)."
+                val msg = VisionDebugBundle.ideMessage("canvas.empty")
                 val fm = g2.fontMetrics
                 g2.drawString(msg, (width - fm.stringWidth(msg)) / 2, height / 2)
                 return
             }
 
-            if (!hasFittedOnce && width > 10 && height > 10) {
-                hasFittedOnce = true
-                val margin = 16.0
-                zoom = min((width - margin) / img.width, (height - margin) / img.height).coerceIn(0.05, 80.0)
-                offsetX = (width - img.width * zoom) / 2.0
-                offsetY = (height - img.height * zoom) / 2.0
+            if (width > 10 && height > 10 && (!hasFittedOnce || (autoFitEnabled && (width != lastFitWidth || height != lastFitHeight)))) {
+                applyFitGeometry()
             }
 
             val drawX = offsetX.roundToInt()
@@ -316,9 +365,9 @@ class ImageCanvas : JPanel() {
         val geom = geometry ?: return
         if (!renderOptions.showPixelValues || zoom < 28.0) return
 
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+        UISettings.setupAntialiasing(g2)
         val fontSize = (zoom * 0.22).roundToInt().coerceIn(8, 13)
-        g2.font = Font(Font.MONOSPACED, Font.PLAIN, fontSize)
+        g2.font = JBUI.Fonts.label().deriveFont(fontSize.toFloat())
         val fm = g2.fontMetrics
         val lineH = fm.height
         val batch = renderOptions.batchIndex.coerceIn(0, (geom.batchCount - 1).coerceAtLeast(0))

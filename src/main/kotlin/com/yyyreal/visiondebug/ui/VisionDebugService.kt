@@ -11,6 +11,7 @@ import com.intellij.xdebugger.XDebuggerManager
 import com.yyyreal.visiondebug.debug.DebugSessionWatcher
 import com.yyyreal.visiondebug.debug.ExtractionManager
 import com.yyyreal.visiondebug.debug.ExtractionResult
+import com.yyyreal.visiondebug.i18n.VisionDebugBundle
 import javax.swing.SwingUtilities
 
 /**
@@ -47,7 +48,7 @@ class VisionDebugService(private val project: Project) : Disposable {
     ) {
         val session = explicitSession ?: XDebuggerManager.getInstance(project).currentSession
         if (session == null) {
-            notify("No active debug session. Pause at a breakpoint in PyCharm or CLion first.", NotificationType.WARNING)
+            notify(VisionDebugBundle.ideMessage("notify.noSession"), NotificationType.WARNING)
             return
         }
         watcher.attachToSession(session)
@@ -68,11 +69,20 @@ class VisionDebugService(private val project: Project) : Disposable {
         val session = explicitSession ?: XDebuggerManager.getInstance(project).currentSession
         if (session == null) {
             SwingUtilities.invokeLater {
-                entry.panel.showError("No active debug session.")
+                entry.panel.showError(VisionDebugBundle.message("error.noSession"))
             }
             return
         }
         extractIntoTab(session, entry, preserveOptions = true)
+    }
+
+    fun applyDisplaySettings() {
+        val panel = toolWindowPanel ?: return
+        SwingUtilities.invokeLater {
+            for (entry in panel.allTabEntries()) {
+                entry.panel.refreshDisplaySettings()
+            }
+        }
     }
 
     private fun handleSessionPaused(session: XDebugSession) {
@@ -91,7 +101,7 @@ class VisionDebugService(private val project: Project) : Disposable {
         preserveOptions: Boolean
     ) {
         SwingUtilities.invokeLater {
-            entry.panel.setLoading("Extracting '${entry.expression}' from debugger memory...")
+            entry.panel.setLoading(VisionDebugBundle.message("status.extracting", entry.expression))
         }
         ExtractionManager.extractAsync(
             session = session,
@@ -113,8 +123,8 @@ class VisionDebugService(private val project: Project) : Disposable {
 
     private fun notify(message: String, type: NotificationType) {
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Vision Debug")
-            .createNotification("Vision Debug", message, type)
+            .getNotificationGroup(TOOL_WINDOW_ID)
+            .createNotification(TOOL_WINDOW_ID, message, type)
             .notify(project)
     }
 
@@ -123,7 +133,7 @@ class VisionDebugService(private val project: Project) : Disposable {
     }
 
     companion object {
-        const val TOOL_WINDOW_ID = "Vision Debug"
+        const val TOOL_WINDOW_ID = "PixelWatch"
 
         fun getInstance(project: Project): VisionDebugService =
             project.getService(VisionDebugService::class.java)

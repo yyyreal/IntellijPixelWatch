@@ -2,7 +2,9 @@ package com.yyyreal.visiondebug.actions
 
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.xdebugger.XDebuggerManager
+import com.intellij.xdebugger.frame.XValue
 import com.intellij.xdebugger.impl.ui.tree.actions.XDebuggerTreeActionBase
 import com.intellij.xdebugger.impl.ui.tree.nodes.XValueNodeImpl
 import com.yyyreal.visiondebug.ui.VisionDebugService
@@ -27,15 +29,42 @@ class ViewAsImageAction : XDebuggerTreeActionBase() {
         val project = e.project ?: return
         val session = XDebuggerManager.getInstance(project).currentSession ?: return
 
-        val typeHint = node.valuePresentation?.type
+        val typeHint = node.valuePresentation?.type?.takeIf { it.isNotBlank() }
+            ?: resolveContainerTypeHint(node.valueContainer)
         val service = VisionDebugService.getInstance(project)
+
+        fun dispatchInspect(expr: String) {
+            val app = ApplicationManager.getApplication()
+            if (app.isDispatchThread) {
+                service.inspectExpression(expr, typeHint, session)
+            } else {
+                app.invokeLater {
+                    if (!project.isDisposed) {
+                        service.inspectExpression(expr, typeHint, session)
+                    }
+                }
+            }
+        }
 
         val promise = node.valueContainer.calculateEvaluationExpression()
         promise.onSuccess { xExpr ->
             val expr = xExpr?.expression?.takeIf { it.isNotBlank() } ?: nodeName
-            service.inspectExpression(expr, typeHint, session)
+            dispatchInspect(expr)
         }.onError {
-            service.inspectExpression(nodeName, typeHint, session)
+            dispatchInspect(nodeName)
         }
+    }
+
+    /**
+     * Fallback for CLion `CidrPhysicalValue` when "Show Types" is disabled in the Variables view
+     * (so `node.valuePresentation?.type` is null, while `CidrPhysicalValue.getType()` still knows it).
+     */
+    private fun resolveContainerTypeHint(container: XValue): String? {
+        return runCatching {
+            val m = container.javaClass.methods.firstOrNull {
+                it.name == "getType" && it.parameterCount == 0 && it.returnType == String::class.java
+            }
+            (m?.invoke(container) as? String)?.takeIf { it.isNotBlank() }
+        }.getOrNull()
     }
 }

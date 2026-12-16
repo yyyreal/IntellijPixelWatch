@@ -27,7 +27,11 @@ class VisionDebugSettings : PersistentStateComponent<VisionDebugSettings.State> 
         /** Show pixel grid and numeric values when zoomed in */
         var showPixelValuesOnZoom: Boolean = true,
         /** Evaluation timeout in seconds */
-        var evaluationTimeoutSeconds: Int = 15
+        var evaluationTimeoutSeconds: Int = 15,
+        /** UI language: AUTO (follow IDE), ZH_CN, or EN */
+        var uiLanguage: String = "AUTO",
+        /** Show extraction & render performance timing in the bottom info bar (hidden by default) */
+        var showPerformanceMetrics: Boolean = false
     )
 
     private var state = State()

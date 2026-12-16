@@ -3,17 +3,20 @@ package com.yyyreal.visiondebug.ui
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.ui.JBColor
+import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.JBUI
+import com.yyyreal.visiondebug.i18n.VisionDebugBundle
 import com.yyyreal.visiondebug.model.ColormapType
 import com.yyyreal.visiondebug.model.RenderOptions
 import com.yyyreal.visiondebug.model.TensorData
 import com.yyyreal.visiondebug.render.ImageRenderer
 import java.awt.BorderLayout
 import java.awt.FlowLayout
-import java.awt.Font
 import java.awt.GridLayout
+import java.awt.event.ComponentAdapter
+import java.awt.event.ComponentEvent
 import javax.swing.JButton
 import javax.swing.JPanel
 import javax.swing.SwingUtilities
@@ -34,36 +37,44 @@ class CompareViewPanel(
     private val canvasA = ImageCanvas()
     private val canvasB = ImageCanvas()
     private val canvasDiff = ImageCanvas()
-    private val syncZoomCheck = JBCheckBox("Sync Pan/Zoom", true)
+    private val syncZoomCheck = JBCheckBox(VisionDebugBundle.message("compare.syncPanZoom"), true)
     private val diffColormapCombo = ComboBox(ColormapType.entries.toTypedArray()).apply {
+        renderer = SimpleListCellRenderer.create("") { cm ->
+            if (cm != null) VisionDebugBundle.displayName(cm) else ""
+        }
         selectedItem = ColormapType.INFERNO
     }
-    private val metricsLabel = JBLabel("Computing comparison...")
-    private val cursorLabel = JBLabel("Cursor: -")
+    private val metricsLabel = JBLabel(VisionDebugBundle.message("compare.computing"))
+    private val cursorLabel = JBLabel(VisionDebugBundle.message("compare.cursor.empty"))
 
     init {
         border = JBUI.Borders.empty(4)
 
-        val topBar = JPanel(FlowLayout(FlowLayout.LEFT, 8, 3))
-        topBar.add(JBLabel("Diff Colormap:"))
+        val topBar = JPanel(ResponsiveWrapLayout(FlowLayout.LEFT, 8, 3))
+        topBar.add(JBLabel(VisionDebugBundle.message("compare.diffColormap")))
         topBar.add(diffColormapCombo)
         topBar.add(syncZoomCheck)
-        val fitAllBtn = JButton("Fit All").apply {
+        val fitAllBtn = JButton(VisionDebugBundle.message("compare.fitAll")).apply {
             margin = JBUI.insets(2, 6)
             addActionListener {
-                canvasA.fitToView()
-                canvasB.fitToView()
-                canvasDiff.fitToView()
+                canvasA.setAutoFit(true)
+                canvasB.setAutoFit(true)
+                canvasDiff.setAutoFit(true)
             }
         }
         topBar.add(fitAllBtn)
         topBar.border = JBUI.Borders.customLineBottom(JBColor.border())
         add(topBar, BorderLayout.NORTH)
+        addComponentListener(object : ComponentAdapter() {
+            override fun componentResized(e: ComponentEvent) {
+                topBar.revalidate()
+            }
+        })
 
         val grid = JPanel(GridLayout(1, 3, 6, 0))
         grid.add(wrapCanvas("A: $labelA", canvasA))
         grid.add(wrapCanvas("B: $labelB", canvasB))
-        grid.add(wrapCanvas("|A - B| Diff Heatmap", canvasDiff))
+        grid.add(wrapCanvas(VisionDebugBundle.message("compare.panel.diff"), canvasDiff))
         add(grid, BorderLayout.CENTER)
 
         val bottomBar = JPanel(BorderLayout(8, 2))
@@ -71,8 +82,8 @@ class CompareViewPanel(
             JBUI.Borders.customLineTop(JBColor.border()),
             JBUI.Borders.empty(6, 4, 2, 4)
         )
-        metricsLabel.font = Font(Font.MONOSPACED, Font.BOLD, 11)
-        cursorLabel.font = Font(Font.MONOSPACED, Font.PLAIN, 11)
+        metricsLabel.font = JBUI.Fonts.label().asBold()
+        cursorLabel.font = JBUI.Fonts.label()
         bottomBar.add(metricsLabel, BorderLayout.NORTH)
         bottomBar.add(cursorLabel, BorderLayout.SOUTH)
         add(bottomBar, BorderLayout.SOUTH)
@@ -85,7 +96,7 @@ class CompareViewPanel(
     private fun wrapCanvas(title: String, canvas: ImageCanvas): JPanel {
         val p = JPanel(BorderLayout())
         val lbl = JBLabel(title).apply {
-            font = font.deriveFont(Font.BOLD, 11.5f)
+            font = JBUI.Fonts.label().asBold()
             border = JBUI.Borders.empty(2, 4)
         }
         p.add(lbl, BorderLayout.NORTH)
@@ -109,7 +120,7 @@ class CompareViewPanel(
                 val gB = dataB.resolveGeometry(optB.dimLayout)
                 val vA = dataA.formatPixelValue(gA, optA.batchIndex, y, x, optA.hexDisplay, optA.selectedChannel)
                 val vB = dataB.formatPixelValue(gB, optB.batchIndex, y, x, optB.hexDisplay, optB.selectedChannel)
-                cursorLabel.text = "Cursor (x=$x, y=$y) | A=$vA | B=$vB"
+                cursorLabel.text = VisionDebugBundle.message("compare.cursor.value", x, y, vA, vB)
             }
         }
     }
@@ -125,9 +136,13 @@ class CompareViewPanel(
                 canvasA.setContent(resA.image, dataA, resA.geometry, optA, resetViewIfNewSize = true)
                 canvasB.setContent(resB.image, dataB, resB.geometry, optB, resetViewIfNewSize = true)
                 canvasDiff.setContent(diff.image, null, null, optA, resetViewIfNewSize = true)
-                metricsLabel.text = String.format(
-                    "Overlap: %dx%d | Max |A-B|=%.5g | Mean |A-B|=%.5g | RMSE=%.5g",
-                    diff.width, diff.height, diff.maxAbsDiff, diff.meanAbsDiff, diff.rmse
+                metricsLabel.text = VisionDebugBundle.message(
+                    "compare.metrics",
+                    diff.width,
+                    diff.height,
+                    String.format("%.5g", diff.maxAbsDiff),
+                    String.format("%.5g", diff.meanAbsDiff),
+                    String.format("%.5g", diff.rmse)
                 )
             }
         }

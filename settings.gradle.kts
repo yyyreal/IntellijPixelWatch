@@ -1,1 +1,1 @@
-rootProject.name = "Vision-Debug"
+rootProject.name = "PixelWatch"

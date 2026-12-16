@@ -68,18 +68,28 @@ class ExtractorProtocolTest {
     }
 
     @Test
-    fun `resolves C++ cv Mat value, pointer, and smart pointer access prefixes`() {
-        assertEquals("(img).", OpenCvMatExtractor.resolveAccessPrefix("img", "cv::Mat"))
-        assertEquals("(img).", OpenCvMatExtractor.resolveAccessPrefix("img", "const cv::Mat &"))
-        assertEquals("(pImg)->", OpenCvMatExtractor.resolveAccessPrefix("pImg", "cv::Mat *"))
-        assertEquals("(spImg).get()->", OpenCvMatExtractor.resolveAccessPrefix("spImg", "std::shared_ptr<cv::Mat>"))
-        assertEquals("(upImg).get()->", OpenCvMatExtractor.resolveAccessPrefix("upImg", "std::unique_ptr<cv::Mat>"))
+    fun `resolves C++ cv Mat value, const ref, pointer, and smart pointer access prefixes`() {
+        assertEquals("img.", OpenCvMatExtractor.resolveAccessPrefix("img", "cv::Mat"))
+        assertEquals("img.", OpenCvMatExtractor.resolveAccessPrefix("img", "const cv::Mat &"))
+        assertEquals("img.", OpenCvMatExtractor.resolveAccessPrefix("img", "cv::Mat const &"))
+        assertEquals("this->m_img.", OpenCvMatExtractor.resolveAccessPrefix("this->m_img", "const cv::Mat &"))
+        assertEquals("(*ptr).", OpenCvMatExtractor.resolveAccessPrefix("*ptr", "const cv::Mat &"))
+        assertEquals("pImg->", OpenCvMatExtractor.resolveAccessPrefix("pImg", "cv::Mat *"))
+        assertEquals("pImg->", OpenCvMatExtractor.resolveAccessPrefix("pImg", "const cv::Mat *"))
+        assertEquals("pImg->", OpenCvMatExtractor.resolveAccessPrefix("pImg", "const cv::Mat * const &"))
+        assertEquals("spImg.get()->", OpenCvMatExtractor.resolveAccessPrefix("spImg", "std::shared_ptr<cv::Mat>"))
+        assertEquals("spImg.get()->", OpenCvMatExtractor.resolveAccessPrefix("spImg", "const std::shared_ptr<const cv::Mat> &"))
+        assertEquals("upImg.get()->", OpenCvMatExtractor.resolveAccessPrefix("upImg", "std::unique_ptr<cv::Mat>"))
     }
 
     @Test
-    fun `parses GDB and LLDB integer and unsigned long array formats`() {
+    fun `parses GDB and LLDB integer and unsigned long array formats without prefix or truncation corruption`() {
         assertEquals(480L, OpenCvMatExtractor.parseCppInteger("480"))
         assertEquals(0x7FF01234L, OpenCvMatExtractor.parseCppInteger("(unsigned long long) 0x7ff01234"))
+        assertEquals(
+            0x0000014332dae90aL,
+            OpenCvMatExtractor.parseCppInteger("0x0000014332dae90a \"\\x19##0xdeadbeef\"")
+        )
         assertArrayEquals(
             longArrayOf(10L, 20L, 255L),
             OpenCvMatExtractor.parseCppUnsignedLongArray("{10, 20, 0xff}")
@@ -88,6 +98,25 @@ class ExtractorProtocolTest {
             longArrayOf(100L, 200L),
             OpenCvMatExtractor.parseCppUnsignedLongArray("([0] = 100, [1] = 200)")
         )
+        // LLDB type prefix + result var must NOT be parsed as pixel words
+        assertArrayEquals(
+            longArrayOf(10L, 20L, 30L),
+            OpenCvMatExtractor.parseCppUnsignedLongArray("(unsigned long long [3]) \$4 = ([0] = 10, [1] = 20, [2] = 30)")
+        )
+        // CLion leading @address before braces must NOT shift pixel bytes by 8 bytes
+        assertArrayEquals(
+            longArrayOf(111L, 222L, 333L),
+            OpenCvMatExtractor.parseCppUnsignedLongArray("@0x0000014332dae90a {111, 222, 333}")
+        )
+        // GDB repeat syntax
+        assertArrayEquals(
+            longArrayOf(0L, 0L, 0L, 42L, 99L, 99L),
+            OpenCvMatExtractor.parseCppUnsignedLongArray("{0 <repeats 3 times>, 42, 99 <repeats 2 times>}")
+        )
+        // Truncated presentation drops partial trailing value cleanly
+        val trunc = OpenCvMatExtractor.parseCppUnsignedLongArrayDetailed("{111, 222, 333...}", maxCount = 512)
+        assertTrue(trunc.truncated)
+        assertArrayEquals(longArrayOf(111L, 222L), trunc.words)
     }
 
     @Test

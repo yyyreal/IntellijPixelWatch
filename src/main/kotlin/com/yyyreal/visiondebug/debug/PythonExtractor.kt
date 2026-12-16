@@ -98,7 +98,7 @@ class PythonExtractor : DebugExtractor {
                 append("else (")
                 append("((lambda _t: (_t.detach().cpu().float().numpy() if str(_t.dtype) == 'torch.bfloat16' else _t.detach().cpu().numpy(), 'pytorch', str(_t.device)))(_v)) ")
                 append("if (hasattr(_v, 'detach') and hasattr(_v, 'cpu') and hasattr(_v, 'numpy') and hasattr(_v, 'device') and ('torch' in type(_v).__module__ or any('torch' in c.__module__ for c in type(_v).__mro__))) ")
-                append("else ('Unsupported type: ' + type(_v).__module__ + '.' + type(_v).__qualname__ + '. Vision Debug supports numpy.ndarray and torch.Tensor.', 'unknown', '')")
+                append("else ('Unsupported type: ' + type(_v).__module__ + '.' + type(_v).__qualname__ + '. PixelWatch supports numpy.ndarray and torch.Tensor.', 'unknown', '')")
                 append(")")
                 append("))")
                 append("))(__import__('os'), __import__('json'))")

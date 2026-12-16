@@ -1,14 +1,35 @@
 <idea-plugin>
-    <id>com.yyyreal.vision-debug</id>
-    <name>Vision Debug</name>
+    <id>com.yyyreal.pixelwatch</id>
+    <name>PixelWatch — Free Debug Image &amp; Tensor Viewer</name>
     <vendor email="c070533@gmail.com" url="https://github.com/yyyreal">Yangyang Real</vendor>
 
-    <!-- Core platform & XDebugger: works across PyCharm, CLion, and IntelliJ IDEA -->
+    <!-- Core platform & XDebugger -->
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.xdebugger</depends>
 
+    <!-- Strictly restrict installation to PyCharm (Community / Professional) and CLion only -->
+    <incompatible-with>com.intellij.modules.idea</incompatible-with>
+    <incompatible-with>com.intellij.modules.idea.community</incompatible-with>
+    <incompatible-with>com.intellij.modules.idea.ultimate</incompatible-with>
+    <incompatible-with>com.intellij.modules.java</incompatible-with>
+    <incompatible-with>com.intellij.modules.androidstudio</incompatible-with>
+    <incompatible-with>com.intellij.modules.webstorm</incompatible-with>
+    <incompatible-with>com.intellij.modules.phpstorm</incompatible-with>
+    <incompatible-with>com.intellij.modules.rubymine</incompatible-with>
+    <incompatible-with>com.intellij.modules.goland</incompatible-with>
+    <incompatible-with>com.intellij.modules.rider</incompatible-with>
+    <incompatible-with>com.intellij.modules.datagrip</incompatible-with>
+    <incompatible-with>com.intellij.modules.dataspell</incompatible-with>
+    <incompatible-with>com.intellij.modules.rustrover</incompatible-with>
+    <incompatible-with>com.intellij.modules.aqua</incompatible-with>
+    <incompatible-with>com.intellij.modules.appcode</incompatible-with>
+    <incompatible-with>com.intellij.modules.mps</incompatible-with>
+    <incompatible-with>com.intellij.modules.writerside</incompatible-with>
+
+    <resource-bundle>messages.VisionDebugBundle</resource-bundle>
+
     <extensions defaultExtensionNs="com.intellij">
-        <toolWindow id="Vision Debug"
+        <toolWindow id="PixelWatch"
                     anchor="right"
                     icon="/icons/visionDebug.svg"
                     factoryClass="com.yyyreal.visiondebug.ui.VisionDebugToolWindowFactory"
@@ -21,20 +42,18 @@
                 parentId="tools"
                 instance="com.yyyreal.visiondebug.settings.VisionDebugConfigurable"
                 id="com.yyyreal.visiondebug.settings.VisionDebugConfigurable"
-                displayName="Vision Debug"/>
+                displayName="PixelWatch"/>
 
         <projectService
                 serviceImplementation="com.yyyreal.visiondebug.ui.VisionDebugService"/>
 
-        <notificationGroup id="Vision Debug"
+        <notificationGroup id="PixelWatch"
                            displayType="BALLOON"/>
     </extensions>
 
     <actions>
         <action id="com.yyyreal.visiondebug.ViewAsImageAction"
                 class="com.yyyreal.visiondebug.actions.ViewAsImageAction"
-                text="View in Vision Debug"
-                description="Visualize selected NumPy array, PyTorch Tensor, or OpenCV cv::Mat in Vision Debug"
                 icon="/icons/visionDebug.svg">
             <add-to-group group-id="XDebugger.Variables.Tree.Popup" anchor="first"/>
             <add-to-group group-id="XDebugger.ValueGroup" anchor="first"/>
@@ -43,16 +62,12 @@
 
         <action id="com.yyyreal.visiondebug.ViewEditorExpressionAction"
                 class="com.yyyreal.visiondebug.actions.ViewEditorExpressionAction"
-                text="View in Vision Debug"
-                description="Visualize expression at caret or selection in Vision Debug during debugging"
                 icon="/icons/visionDebug.svg">
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
         </action>
 
         <action id="com.yyyreal.visiondebug.OpenExpressionDialogAction"
                 class="com.yyyreal.visiondebug.actions.OpenExpressionDialogAction"
-                text="Inspect Expression in Vision Debug..."
-                description="Evaluate a custom Python or C++ expression and visualize it in Vision Debug"
                 icon="/icons/visionDebug.svg">
             <add-to-group group-id="XDebugger.ToolWindow.TopToolbar3.Extra" anchor="last"/>
             <add-to-group group-id="DebugMainMenu" anchor="last"/>

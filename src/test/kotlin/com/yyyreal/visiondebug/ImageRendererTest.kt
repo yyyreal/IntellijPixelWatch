@@ -32,6 +32,12 @@ class ImageRendererTest {
             RenderOptions(dimLayout = DimLayout.HWC, channelOrder = ChannelOrder.BGR, normMode = NormMode.RAW_8BIT)
         ).image
         assertEquals(0xFF1E140A.toInt(), bgrImg.getRGB(0, 0))
+
+        // Verify OpenCV cv::Mat defaults render BGR -> R=30, G=20, B=10
+        val cvDefaults = RenderOptions.defaultsFor(data)
+        assertEquals(ChannelOrder.BGR, cvDefaults.channelOrder)
+        val defaultImg = ImageRenderer.render(data, cvDefaults).image
+        assertEquals(0xFF1E140A.toInt(), defaultImg.getRGB(0, 0))
     }
 
     @Test
