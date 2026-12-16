@@ -9,6 +9,25 @@
 
 ---
 
+## Screenshots / 功能截图
+
+### 1. Instant NumPy / RGB Inspection in PyCharm · PyCharm 实时图像查看
+![PyCharm NumPy RGB Inspector](docs/screenshots/01_pycharm_rgb_inspector.png)
+
+### 2. PyTorch CUDA 4D Batch & Pseudo-Color Colormaps · PyTorch CUDA 4D 批次与伪彩色映射
+![PyTorch CUDA 4D Batch and Turbo Colormap](docs/screenshots/02_pytorch_cuda_colormap_batch.png)
+
+### 3. Synchronized Side-by-Side & `|A - B|` Diff Heatmap · 同步并排对比与差异热力图
+![Side-by-Side and Diff Heatmap Comparison](docs/screenshots/03_compare_diff_heatmap.png)
+
+### 4. CLion C++ OpenCV `cv::Mat` 16-bit Bit-Shift & Pixel Grid · CLion `cv::Mat` 16 位右移与像素网格数值叠加
+![CLion C++ cv::Mat 16-bit Bit-Shift and Pixel Grid](docs/screenshots/04_clion_cvmat_16bit_pixelgrid.png)
+
+### 5. Bilingual Simplified Chinese UI & Custom `[Min, Max]` Windowing · 简体中文界面与自定义窗宽窗位
+![Bilingual Simplified Chinese UI and Custom Windowing](docs/screenshots/05_bilingual_zh_cn_windowing.png)
+
+---
+
 ## English
 
 ### Description
